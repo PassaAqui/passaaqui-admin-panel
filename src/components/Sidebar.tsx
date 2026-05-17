@@ -1,15 +1,44 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { FiLogOut, FiShoppingBag, FiUsers } from "react-icons/fi";
+import {
+  FiLogOut,
+  FiShoppingBag,
+  FiGrid,
+  FiMapPin,
+  FiTag,
+  FiBriefcase,
+  FiUsers,
+  FiPackage,
+  FiNavigation,
+  FiShield,
+} from "react-icons/fi";
 import { api } from "../services/api";
+import type { AuthUser } from "../types";
 
-export default function Sidebar({ user, onLogout }) {
+interface SidebarProps {
+  user: AuthUser;
+  onLogout: () => void;
+}
+
+const links = [
+  { to: "/", label: "Dashboard", icon: FiGrid },
+  { to: "/cities", label: "Cidades", icon: FiMapPin },
+  { to: "/categories", label: "Categorias", icon: FiTag },
+  { to: "/shopkeepers", label: "Lojistas", icon: FiBriefcase },
+  { to: "/tourists", label: "Turistas", icon: FiUsers },
+  { to: "/products", label: "Produtos", icon: FiPackage },
+  { to: "/pois", label: "POIs", icon: FiNavigation },
+];
+
+export default function Sidebar({ user, onLogout }: SidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
 
   const handleLogout = async () => {
     try {
       await api.get("/auth/logout");
-    } catch (e) {}
+    } catch {
+      // ignore
+    }
     onLogout();
     navigate("/login");
   };
@@ -19,7 +48,7 @@ export default function Sidebar({ user, onLogout }) {
       <div className="p-4 border-bottom">
         <Link
           className="text-orange-brand fw-bold d-flex align-items-center text-decoration-none fs-5"
-          to="/users"
+          to="/"
         >
           <div className="bg-orange-brand text-white p-2 rounded me-2 d-flex">
             <FiShoppingBag size={20} />
@@ -40,12 +69,26 @@ export default function Sidebar({ user, onLogout }) {
       </div>
 
       <div className="flex-grow-1 py-3 overflow-auto">
-        <Link
-          to="/users"
-          className={`sidebar-link ${location.pathname.includes("/users") ? "active" : ""}`}
-        >
-          <FiUsers className="me-3" size={18} /> Gerenciar Usuários
-        </Link>
+        {links.map((link) => {
+          const Icon = link.icon;
+          return (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={`sidebar-link ${location.pathname === link.to ? "active" : ""}`}
+            >
+              <Icon className="me-3" size={18} /> {link.label}
+            </Link>
+          );
+        })}
+        {user.adminType === "ROOT" && (
+          <Link
+            to="/admins"
+            className={`sidebar-link ${location.pathname === "/admins" ? "active" : ""}`}
+          >
+            <FiShield className="me-3" size={18} /> Administradores
+          </Link>
+        )}
       </div>
 
       <div className="p-3 border-top">

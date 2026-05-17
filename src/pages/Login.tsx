@@ -1,29 +1,39 @@
 import { useState } from "react";
 import { FiShoppingBag } from "react-icons/fi";
 import { api } from "../services/api";
+import type { AuthUser, JwtPayload } from "../types";
 
-export default function Login({ onLogin }) {
+interface LoginProps {
+  onLogin: (user: AuthUser) => void;
+}
+
+export default function Login({ onLogin }: LoginProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const parseJwt = (token) => {
+  const parseJwt = (token: string): JwtPayload | null => {
     try {
       return JSON.parse(atob(token.split(".")[1]));
-    } catch (e) {
+    } catch {
       return null;
     }
   };
 
-  const handleLogin = async (e) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
 
     try {
-      const res = await api.post("/auth/login", { email, password });
+      const res = await api.post<{ access_token: string }>("/auth/login", { email, password });
       const payload = parseJwt(res.data.access_token);
+
+      if (!payload) {
+        setError("Erro ao processar token de autenticação.");
+        return;
+      }
 
       onLogin({
         id: payload.sub,
@@ -32,7 +42,7 @@ export default function Login({ onLogin }) {
         adminType: payload.adminType || "USER",
         name: email.split("@")[0],
       });
-    } catch (err) {
+    } catch {
       setError("Credenciais inválidas. Tente novamente.");
     } finally {
       setLoading(false);
@@ -68,7 +78,7 @@ export default function Login({ onLogin }) {
               type="email"
               className="form-control bg-light border-0"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
               required
             />
           </div>
@@ -80,7 +90,7 @@ export default function Login({ onLogin }) {
               type="password"
               className="form-control bg-light border-0"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
               required
             />
           </div>
