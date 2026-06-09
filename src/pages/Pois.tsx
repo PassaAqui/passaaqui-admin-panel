@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../services/api";
 import { FiPlusCircle, FiNavigation, FiEye, FiEdit, FiTrash2, FiSearch } from "react-icons/fi";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { Poi, ModalMode } from "../types";
+import type { Poi, ModalMode, PaginatedResponse } from "../types";
 import PoiModal from "../components/PoiModal";
 
 export default function Pois() {
@@ -10,10 +10,14 @@ export default function Pois() {
   const [search, setSearch] = useState("");
   const queryClient = useQueryClient();
 
-  const { data: pois = [], isLoading } = useQuery<Poi[]>({
+  const { data, isLoading } = useQuery<Poi[]>({
     queryKey: ["pois"],
-    queryFn: async () => (await api.get<Poi[]>("/pois")).data,
+    queryFn: async () => {
+      const res = await api.get<PaginatedResponse<Poi>>("/pois");
+      return Array.isArray(res.data) ? res.data : (res.data?.content ?? []);
+    },
   });
+  const pois: Poi[] = Array.isArray(data) ? data : [];
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
