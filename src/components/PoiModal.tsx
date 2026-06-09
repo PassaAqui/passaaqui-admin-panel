@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { api } from "../services/api";
-import { FiX } from "react-icons/fi";
+import { FiX, FiUpload } from "react-icons/fi";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ModalMode, ApiError, City } from "../types";
 import SearchableSelect from "./SearchableSelect";
@@ -25,6 +25,7 @@ export default function PoiModal({ show, onClose, mode, initialData }: PoiModalP
     maxLongitude: "",
     cityId: "",
   });
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const queryClient = useQueryClient();
 
@@ -58,6 +59,7 @@ export default function PoiModal({ show, onClose, mode, initialData }: PoiModalP
         cityId: "",
       });
     }
+    setImageFile(null);
   }, [initialData, mode, show]);
 
   const mutation = useMutation({
@@ -78,7 +80,13 @@ export default function PoiModal({ show, onClose, mode, initialData }: PoiModalP
       if (mode === "EDIT") {
         return await api.put(`/pois/${(initialData as Record<string, unknown>).id}`, body);
       }
-      return await api.post("/pois", body);
+
+      const formData = new FormData();
+      formData.append("data", new Blob([JSON.stringify(body)], { type: "application/json" }));
+      if (imageFile) {
+        formData.append("image", imageFile);
+      }
+      return await api.postMultipart("/pois", formData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pois"] });
@@ -93,6 +101,7 @@ export default function PoiModal({ show, onClose, mode, initialData }: PoiModalP
   if (!show) return null;
 
   const isViewOnly = mode === "VIEW";
+  const imageUrl = data?.image as string | undefined;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -229,6 +238,30 @@ export default function PoiModal({ show, onClose, mode, initialData }: PoiModalP
                 disabled={isViewOnly}
               />
             </div>
+
+            {imageUrl && (
+              <div className="col-12">
+                <label className="form-label small fw-semibold">Imagem</label>
+                <div>
+                  <img src={imageUrl} alt="POI" className="rounded" style={{ maxWidth: "200px", maxHeight: "150px" }} />
+                </div>
+              </div>
+            )}
+
+            {mode === "CREATE" && (
+              <div className="col-12">
+                <label className="form-label small fw-semibold">Imagem</label>
+                <div className="input-group">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="form-control bg-light border-0"
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setImageFile(e.target.files?.[0] || null)}
+                  />
+                  {imageFile && <span className="input-group-text bg-light"><FiUpload /></span>}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="d-flex justify-content-end mt-4">

@@ -54,6 +54,7 @@ export interface City {
   maxLatitude?: number;
   minLongitude?: number;
   maxLongitude?: number;
+  image?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -88,6 +89,7 @@ export interface Poi {
   minLongitude: number;
   maxLongitude: number;
   city: City;
+  image?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -105,6 +107,14 @@ export interface ModalConfig {
 
 export interface ApiResponse<T> {
   data: T;
+}
+
+export interface PaginatedResponse<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
 }
 
 export interface ApiError {
